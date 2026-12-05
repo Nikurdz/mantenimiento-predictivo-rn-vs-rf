@@ -67,6 +67,24 @@ Abre <http://localhost:8000>. Usuario de demostración: `equipo`; la contraseña
 escrita en el formulario de ingreso (`index.html`). La documentación interactiva de la API
 está en <http://localhost:8000/docs>.
 
+## Despliegue en línea (Render, plan gratuito)
+
+La configuración está en `render.yaml` (un solo servicio web que sirve la API y el frontend).
+Con TensorFlow cargado la app usa unos 350 MiB en Linux, dentro de los 512 MB del plan gratuito
+(medido en un contenedor Docker limitado a 512 MB).
+
+1. Entrar a <https://render.com> con la cuenta de GitHub.
+2. **New → Blueprint**, elegir este repositorio y la rama `main`.
+3. Render lee `render.yaml`, muestra el servicio con plan **Free** y genera `SECRET_KEY`. Pulsar **Apply**.
+4. Cuando el estado sea **Live**, abrir la URL `https://<nombre>.onrender.com`.
+
+A tener en cuenta: tras ~15 minutos sin visitas el servicio se duerme y la primera visita tarda
+cerca de un minuto; el historial está en memoria y se borra en cada reinicio o despliegue; cada
+push a `main` vuelve a desplegar.
+
+Para probar en local la misma imagen Linux: `docker build -t rn-vs-rf .` y
+`docker run -p 7860:7860 -m 512m rn-vs-rf`, luego abrir <http://localhost:7860>.
+
 ## Endpoints de la API (`/api/v1`)
 
 | Método | Ruta | Auth | Descripción |

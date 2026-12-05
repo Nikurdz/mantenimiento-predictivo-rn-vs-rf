@@ -1,0 +1,11 @@
+.venv/
+.git/
+.claude/
+**/__pycache__/
+*.ipynb
+ai4i2020.csv
+/modelo_red.keras
+/preprocesador_red.joblib
+/modelo_mantenimiento_predictivo.pkl
+/metricas.json
+archivos_app.zip
