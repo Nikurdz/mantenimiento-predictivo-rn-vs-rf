@@ -1,0 +1,35 @@
+{
+  "evaluacion": "Conjunto de prueba (20 %, random_state=42). Modelos entrenados solo con el 80 %. Métricas de la clase falla.",
+  "umbral": 0.5,
+  "n_prueba": 2000,
+  "fallas_en_prueba": 68,
+  "columnas_entrada": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "modelo_tradicional": {
+    "nombre": "Random Forest (tuneado)",
+    "accuracy": 0.982,
+    "precision": 0.7581,
+    "recall": 0.6912,
+    "f1": 0.7231,
+    "auc": 0.9741
+  },
+  "red_neuronal": {
+    "nombre": "Red neuronal (Keras)",
+    "accuracy": 0.9305,
+    "precision": 0.3081,
+    "recall": 0.8382,
+    "f1": 0.4506,
+    "auc": 0.9691
+  },
+  "versiones": {
+    "scikit-learn": "1.6.1",
+    "tensorflow": "2.22.0",
+    "keras": "3.16.0"
+  }
+}

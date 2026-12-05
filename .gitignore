@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+venv/
+.venv/
+.DS_Store
+*.log
+
+# Copias que exporta el notebook en la raíz (la app usa backend/app/models/)
+/modelo_red.keras
+/preprocesador_red.joblib
+/modelo_mantenimiento_predictivo.pkl
+/metricas.json
+archivos_app.zip
+.claude/

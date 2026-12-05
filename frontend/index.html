@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<title>Red neuronal vs Random Forest | Mantenimiento predictivo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f2b705'/%3E%3Cpath d='M6 22a10 10 0 0 1 20 0' fill='none' stroke='%231d272e' stroke-width='3'/%3E%3Cpath d='M16 22l5-8' stroke='%231d272e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="css/fuentes.css" />
+<link rel="stylesheet" href="css/tokens.css" />
+<link rel="stylesheet" href="css/base.css" />
+<link rel="stylesheet" href="css/componentes.css" />
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<div class="contenedor">
+  <header class="cabecera">
+    <div>
+      <h1>Red neuronal vs Random Forest</h1>
+      <p class="subtitulo">Mantenimiento predictivo: dos modelos predicen la falla de una máquina con las mismas lecturas y se comparan lado a lado.</p>
+    </div>
+    <div class="cabecera-acciones">
+      <p id="estado-servicio" class="estado" data-estado="desconocido" role="status">
+        <span class="punto" aria-hidden="true"></span>
+        <span id="estado-texto">Comprobando el servicio</span>
+      </p>
+      <button id="btn-salir" type="button" class="boton secundario pequeno oculto">Cerrar sesión</button>
+    </div>
+  </header>
+
+  <main id="principal">
+    <section id="seccion-login" class="panel panel-login" aria-labelledby="t-login">
+      <h2 id="t-login">Iniciar sesión</h2>
+      <p class="ayuda">Usuario de demostración del equipo, ya escrito para la sustentación.</p>
+      <form id="form-login">
+        <div class="campo">
+          <label for="usuario">Usuario</label>
+          <div class="control-simple"><input type="text" id="usuario" value="equipo" autocomplete="username" required /></div>
+        </div>
+        <div class="campo">
+          <label for="contrasena">Contraseña</label>
+          <div class="control-simple"><input type="password" id="contrasena" value="mantenimiento2026" autocomplete="current-password" required /></div>
+        </div>
+        <button type="submit" id="btn-login" class="boton primario bloque">Ingresar</button>
+        <p id="login-error" class="error oculto" role="alert"></p>
+      </form>
+    </section>
+
+    <div id="seccion-app" class="oculto">
+      <div class="rejilla">
+        <section class="panel" aria-labelledby="t-form">
+          <h2 id="t-form">Condiciones de la máquina</h2>
+          <p class="ayuda">Ingresa las lecturas actuales. Mueve la barra o escribe el valor.</p>
+          <form id="form-prediccion" novalidate>
+            <fieldset class="campo">
+              <legend class="rotulo">Tipo de producto</legend>
+              <div class="segmentos">
+                <label class="segmento"><input type="radio" name="tipo" value="L" /><span><strong>L</strong><small>Baja calidad</small></span></label>
+                <label class="segmento"><input type="radio" name="tipo" value="M" checked /><span><strong>M</strong><small>Media calidad</small></span></label>
+                <label class="segmento"><input type="radio" name="tipo" value="H" /><span><strong>H</strong><small>Alta calidad</small></span></label>
+              </div>
+            </fieldset>
+            <div id="campos-numericos"></div>
+            <button type="submit" id="btn-predecir" class="boton primario bloque">Predecir con ambos modelos</button>
+            <p id="prediccion-error" class="error oculto" role="alert"></p>
+          </form>
+        </section>
+
+        <section class="panel panel-resultados" aria-labelledby="t-res" id="panel-resultados">
+          <h2 id="t-res">Resultados</h2>
+          <p class="banner" id="res-banner" data-coincide="ninguno" role="status" aria-live="polite">Completa las condiciones y presiona «Predecir con ambos modelos».</p>
+          <div class="tarjetas">
+            <article class="tarjeta" id="tarjeta-rf" data-nivel="ninguno" aria-labelledby="t-rf">
+              <h3 id="t-rf">Random Forest (tuneado)</h3>
+              <p class="veredicto"><span class="icono" id="rf-icono" aria-hidden="true">?</span><span id="rf-etiqueta">Sin predicción</span></p>
+              <p class="lectura-detalle">Modelo tradicional: decide por votación de árboles.</p>
+            </article>
+            <article class="tarjeta" id="tarjeta-nn" data-nivel="ninguno" aria-labelledby="t-nn">
+              <h3 id="t-nn">Red neuronal (Keras)</h3>
+              <div id="manometro"></div>
+              <p class="porcentaje" id="nn-porcentaje">Sin datos</p>
+              <p class="lectura-detalle" id="nn-leyenda-gauge">Probabilidad de falla según la red</p>
+              <p class="veredicto"><span class="icono" id="nn-icono" aria-hidden="true">?</span><span id="nn-etiqueta">Sin predicción</span></p>
+              <p class="lectura-detalle" id="nn-prob-clase"></p>
+            </article>
+          </div>
+          <p class="lectura-meta" id="res-meta"></p>
+        </section>
+      </div>
+
+      <section class="panel panel-metricas" aria-labelledby="t-met">
+        <h2 id="t-met">Métricas de prueba (conjunto de prueba)</h2>
+        <p class="ayuda" id="met-nota">Cargando métricas…</p>
+        <p class="error oculto" id="met-error" role="alert"></p>
+        <div class="tabla-scroll oculto" id="met-contenedor">
+          <table id="tabla-metricas">
+            <caption class="solo-lector">Métricas de ambos modelos sobre el conjunto de prueba</caption>
+            <thead>
+              <tr>
+                <th scope="col">Métrica</th>
+                <th scope="col" class="num" id="met-col-rf">Random Forest</th>
+                <th scope="col" class="num" id="met-col-nn">Red neuronal</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="pie" id="met-datos"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="t-hist">
+        <div class="fila-cabecera">
+          <h2 id="t-hist">Historial de predicciones</h2>
+          <div class="acciones-historial">
+            <div class="filtros" role="group" aria-label="Filtrar historial">
+              <button type="button" id="filtro-todas" aria-pressed="true">Todas</button>
+              <button type="button" id="filtro-fallas" aria-pressed="false">Solo fallas</button>
+            </div>
+            <button type="button" id="btn-refrescar" class="boton secundario pequeno">Actualizar</button>
+          </div>
+        </div>
+        <p id="mensaje-historial" class="ayuda oculto" role="status"></p>
+        <p id="historial-error" class="error oculto" role="alert"></p>
+        <div class="tabla-scroll">
+          <table id="tabla-historial">
+            <thead>
+              <tr>
+                <th scope="col" class="num">N.º</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Tipo</th>
+                <th scope="col" class="num">Aire (K)</th>
+                <th scope="col" class="num">Proceso (K)</th>
+                <th scope="col" class="num">Velocidad (rpm)</th>
+                <th scope="col" class="num">Torque (Nm)</th>
+                <th scope="col" class="num">Desgaste (min)</th>
+                <th scope="col">Random Forest</th>
+                <th scope="col">Red neuronal</th>
+                <th scope="col">Coinciden</th>
+                <th scope="col"><span class="solo-lector">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="paginacion" id="paginacion">
+          <p class="ayuda" id="pagina-info"></p>
+          <div class="botones">
+            <button type="button" id="btn-recientes" class="boton secundario pequeno">Más recientes</button>
+            <button type="button" id="btn-antiguas" class="boton secundario pequeno">Más antiguas</button>
+          </div>
+        </div>
+        <p class="pie">El historial es compartido y se borra al reiniciar el servidor.</p>
+      </section>
+    </div>
+  </main>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
