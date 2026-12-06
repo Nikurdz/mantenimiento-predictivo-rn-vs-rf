@@ -1,5 +1,5 @@
 """
-Seguridad con JWT (ver docs/contrato_api.md, seccion "security").
+Seguridad con JWT (ver README.md, seccion "Endpoints de la API").
 
 Proyecto academico sin base de datos de usuarios: se usa un unico usuario
 de demostracion para todo el equipo. Antes de un uso real fuera del aula,

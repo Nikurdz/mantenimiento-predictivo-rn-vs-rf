@@ -1,6 +1,7 @@
 // Panel de resultados: tarjeta del Random Forest, tarjeta de la red neuronal
 // (con el manómetro SVG de probabilidad de falla) y el banner de coincidencia.
-import { ETIQUETAS, ICONOS, clasificarRF, clasificarRed } from "./riesgo.js";
+import { ICONOS, clasificarRF, clasificarRed } from "./riesgo.js";
+import { obtenerMetricas } from "./api.js";
 import { formatearFechaHora, formatearPorcentaje } from "./ui.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -8,18 +9,9 @@ const CX = 170;
 const CY = 170;
 const R = 130;
 
-// 0 % queda a la izquierda y 100 % a la derecha, pasando por arriba.
-const ZONAS = [
-  { desde: 0, hasta: 0.2, clase: "ok" },
-  { desde: 0.2, hasta: 0.5, clase: "vigilar" },
-  { desde: 0.5, hasta: 1, clase: "falla" },
-];
-const MARCAS = [
-  { valor: 0, texto: "0 %" },
-  { valor: 0.2, texto: "20" },
-  { valor: 0.5, texto: "50" },
-  { valor: 1, texto: "100 %" },
-];
+// Umbral de decisión de la red (metricas.json, "umbral"). Valor por defecto 0.5
+// solo si no se puede cargar; al iniciar se reemplaza por el del servidor.
+let umbral = 0.5;
 
 const banner = document.getElementById("res-banner");
 const meta = document.getElementById("res-meta");
@@ -34,6 +26,7 @@ const nnProbClase = document.getElementById("nn-prob-clase");
 
 let svg = null;
 let aguja = null;
+let escala = null; // grupo SVG con las zonas y marcas (se redibuja si cambia el umbral)
 
 // Punto del arco para una proporción 0..1 y un radio dado.
 function punto(proporcion, radio) {
@@ -47,7 +40,34 @@ function elemento(nombre, atributos) {
   return el;
 }
 
-// Dibuja el manómetro una sola vez (zonas, marcas y aguja).
+// Dibuja las zonas y marcas según el umbral: verde por debajo, rojo desde el umbral.
+// 0 % queda a la izquierda y 100 % a la derecha, pasando por arriba.
+function dibujarEscala() {
+  escala.replaceChildren();
+  const zonas = [
+    { desde: 0, hasta: umbral, clase: "ok" },
+    { desde: umbral, hasta: 1, clase: "falla" },
+  ];
+  for (const zona of zonas) {
+    const [x0, y0] = punto(zona.desde, R);
+    const [x1, y1] = punto(zona.hasta, R);
+    escala.append(elemento("path", { class: `zona ${zona.clase}`, d: `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}` }));
+  }
+
+  const marcas = [
+    { valor: 0, texto: "0 %" },
+    { valor: umbral, texto: `${Math.round(umbral * 100)}` },
+    { valor: 1, texto: "100 %" },
+  ];
+  for (const marca of marcas) {
+    const [x, y] = punto(marca.valor, R + 26);
+    const texto = elemento("text", { class: "marca", x, y, "text-anchor": "middle", dy: "0.35em" });
+    texto.textContent = marca.texto;
+    escala.append(texto);
+  }
+}
+
+// Crea el manómetro una sola vez (escala y aguja).
 function construir() {
   svg = elemento("svg", {
     class: "manometro",
@@ -56,18 +76,9 @@ function construir() {
     "aria-label": "Manómetro de probabilidad de falla de la red neuronal, sin lectura",
   });
 
-  for (const zona of ZONAS) {
-    const [x0, y0] = punto(zona.desde, R);
-    const [x1, y1] = punto(zona.hasta, R);
-    svg.append(elemento("path", { class: `zona ${zona.clase}`, d: `M ${x0} ${y0} A ${R} ${R} 0 0 1 ${x1} ${y1}` }));
-  }
-
-  for (const marca of MARCAS) {
-    const [x, y] = punto(marca.valor, R + 26);
-    const texto = elemento("text", { class: "marca", x, y, "text-anchor": "middle", dy: "0.35em" });
-    texto.textContent = marca.texto;
-    svg.append(texto);
-  }
+  escala = elemento("g", {});
+  svg.append(escala);
+  dibujarEscala();
 
   aguja = elemento("g", { class: "aguja" });
   aguja.append(
@@ -77,6 +88,20 @@ function construir() {
   svg.append(aguja);
 
   document.getElementById("manometro").append(svg);
+}
+
+// Lee el umbral real de GET /api/v1/metricas y redibuja la escala.
+async function cargarUmbral() {
+  try {
+    const res = await obtenerMetricas();
+    const valor = Number(res.datos && res.datos.umbral);
+    if (res.ok && valor > 0 && valor < 1) {
+      umbral = valor;
+      dibujarEscala();
+    }
+  } catch (err) {
+    // sin conexión: se queda el 0.5 por defecto
+  }
 }
 
 function moverAguja(proporcion) {
@@ -121,8 +146,7 @@ export function mostrarDiagnostico(prediccion) {
   svg.setAttribute("aria-label", `Manómetro de probabilidad de falla de la red neuronal: ${formatearPorcentaje(p)}`);
   nnPorcentaje.textContent = formatearPorcentaje(p);
   nnIcono.textContent = ICONOS[nivelRed];
-  // "Vigilar" solo cambia el color/texto; la clase predicha sigue siendo red.etiqueta.
-  nnEtiqueta.textContent = nivelRed === "vigilar" ? `${red.etiqueta} (vigilar)` : red.etiqueta;
+  nnEtiqueta.textContent = red.etiqueta;
   nnProbClase.textContent = `Probabilidad de '${red.etiqueta}': ${formatearPorcentaje(red.probabilidad_clase_predicha)}`;
 
   const fecha = formatearFechaHora(prediccion.creado_en);
@@ -132,4 +156,5 @@ export function mostrarDiagnostico(prediccion) {
 export function iniciarDiagnostico() {
   construir();
   reiniciarDiagnostico();
+  cargarUmbral();
 }

@@ -217,7 +217,6 @@ input[aria-invalid="true"] {
   stroke-width: 22;
 }
 .manometro .zona.ok { stroke: var(--verde); }
-.manometro .zona.vigilar { stroke: var(--amarillo); }
 .manometro .zona.falla { stroke: var(--rojo); }
 .manometro .marca {
   fill: var(--grafito-suave);
@@ -276,8 +275,6 @@ input[aria-invalid="true"] {
 
 [data-nivel="ok"] .veredicto { background: var(--verde-claro); border-color: var(--verde); color: var(--verde-texto); }
 [data-nivel="ok"] .veredicto .icono { background: var(--verde); }
-[data-nivel="vigilar"] .veredicto { background: var(--amarillo-claro); border-color: var(--amarillo-hover); color: var(--amarillo-texto); }
-[data-nivel="vigilar"] .veredicto .icono { background: var(--amarillo); color: var(--grafito); }
 [data-nivel="falla"] .veredicto { background: var(--rojo-claro); border-color: var(--rojo); color: var(--rojo-texto); }
 [data-nivel="falla"] .veredicto .icono { background: var(--rojo); }
 
@@ -337,7 +334,6 @@ td.num, th.num { text-align: right; }
   font-weight: 600;
 }
 .insignia[data-nivel="ok"] { background: var(--verde-claro); border-color: var(--verde); color: var(--verde-texto); }
-.insignia[data-nivel="vigilar"] { background: var(--amarillo-claro); border-color: var(--amarillo-hover); color: var(--amarillo-texto); }
 .insignia[data-nivel="falla"] { background: var(--rojo-claro); border-color: var(--rojo); color: var(--rojo-texto); }
 
 .paginacion {
@@ -451,7 +447,6 @@ td.num, th.num { text-align: right; }
   color: var(--grafito-suave);
 }
 .tarjeta[data-nivel="ok"] { border-top-color: var(--verde); }
-.tarjeta[data-nivel="vigilar"] { border-top-color: var(--amarillo); }
 .tarjeta[data-nivel="falla"] { border-top-color: var(--rojo); }
 .tarjeta .porcentaje { font-size: 2.5rem; }
 .tarjeta .manometro { margin-top: 4px; }

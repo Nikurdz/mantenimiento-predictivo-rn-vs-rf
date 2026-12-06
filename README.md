@@ -6,12 +6,21 @@ tuneado y una red neuronal Keras) y muestra los resultados lado a lado, junto co
 de métricas de prueba leída desde un archivo exportado por el notebook.
 Dataset: AI4I 2020 (`ai4i2020.csv`).
 
+**App en línea:** <https://mantenimiento-predictivo-rn-vs-rf.onrender.com>
+
+> Nota sobre los modelos: los que carga la app se reentrenaron con el 100 % de los datos y los
+> mismos hiperparámetros, mientras que `metricas.json` guarda las métricas de prueba de los
+> modelos entrenados con el 80 % (se explica en la sección 15 del notebook).
+
 ## Estructura
 
 ```
 RDA3_project_IA/
 ├── ai4i2020.csv                                   Dataset
 ├── Proyecto3_Red_Neuronal_vs_Random_Forest.ipynb  Entrenamiento y exportación de modelos
+├── Dockerfile                                     Imagen Linux para el despliegue
+├── render.yaml                                    Configuración del despliegue en Render
+├── .dockerignore                                  Archivos que no entran a la imagen
 ├── backend/
 │   ├── requirements.txt
 │   └── app/
@@ -21,6 +30,9 @@ RDA3_project_IA/
 │       └── models/        Archivos exportados por el notebook (ver abajo)
 └── frontend/              HTML + CSS + JavaScript sin frameworks
 ```
+
+El notebook también escribe copias de los 4 archivos de modelos en la raíz del proyecto (esas
+copias las ignora git); la app solo usa los de `backend/app/models/`.
 
 ## Requisitos
 
@@ -92,7 +104,7 @@ Para probar en local la misma imagen Linux: `docker build -t rn-vs-rf .` y
 | GET | `/salud` | No | Estado del servicio |
 | POST | `/auth/login` | No | Devuelve el token JWT |
 | POST | `/predicciones` | JWT | Predice con ambos modelos y guarda en el historial |
-| GET | `/predicciones?page=&limit=` | JWT | Historial (en memoria) |
+| GET | `/predicciones?page=&limit=` | JWT | Historial (en memoria), del más antiguo al más reciente |
 | GET | `/metricas` | No | Contenido de `metricas.json` |
 
 Respuesta de `POST /predicciones` (dentro de `data`):
@@ -109,6 +121,8 @@ Respuesta de `POST /predicciones` (dentro de `data`):
   "creado_en": "2026-01-01T12:00:00Z"
 }
 ```
+
+El historial se devuelve del más antiguo al más reciente; el frontend lo muestra al revés (el más reciente primero).
 
 La red predice Falla si `probabilidad_falla >= umbral` (el umbral viene de `metricas.json`).
 

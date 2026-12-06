@@ -80,6 +80,7 @@ def _mapear_columnas(entrada: EntradaPrediccion) -> pd.DataFrame:
 
 @app.exception_handler(RequestValidationError)
 async def manejador_validacion(request: Request, exc: RequestValidationError):
+    """Devuelve 400 con un JSON uniforme cuando la entrada no cumple el esquema (en vez del 422 por defecto)."""
     return JSONResponse(
         status_code=status.HTTP_400_BAD_REQUEST,
         content={"status": "error", "error": "Datos invalidos", "details": exc.errors()},
@@ -88,11 +89,13 @@ async def manejador_validacion(request: Request, exc: RequestValidationError):
 
 @app.get("/api/v1/salud", tags=["sistema"])
 def salud():
+    """Prueba de vida: el frontend la consulta para mostrar si el servicio esta disponible."""
     return {"status": "ok", "message": "Servicio disponible", "data": None}
 
 
 @app.post("/api/v1/auth/login", tags=["auth"])
 def login(payload: LoginRequest):
+    """Valida usuario y contrasena y entrega un JWT para los endpoints protegidos."""
     if not verificar_credenciales(payload.usuario, payload.contrasena):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales invalidas")
     token = crear_token(payload.usuario)
@@ -111,6 +114,7 @@ def obtener_metricas():
 
 @app.post("/api/v1/predicciones", status_code=status.HTTP_201_CREATED, tags=["predicciones"])
 def crear_prediccion(entrada: EntradaPrediccion, usuario: str = Depends(obtener_usuario_actual)):
+    """Predice con Random Forest y red neuronal, guarda el resultado en el historial y lo devuelve."""
     global contador_id
     X = _mapear_columnas(entrada)
 
@@ -142,7 +146,6 @@ def crear_prediccion(entrada: EntradaPrediccion, usuario: str = Depends(obtener_
 
     return JSONResponse(
         status_code=status.HTTP_201_CREATED,
-        headers={"Location": f"/api/v1/predicciones/{contador_id}"},
         content={"status": "ok", "message": "Prediccion generada", "data": jsonable_encoder(registro)},
     )
 
@@ -153,6 +156,7 @@ def listar_predicciones(
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
 ):
+    """Historial paginado en memoria, del mas antiguo al mas reciente (el frontend lo muestra al reves)."""
     inicio = (page - 1) * limit
     fin = inicio + limit
     items = historial[inicio:fin]
